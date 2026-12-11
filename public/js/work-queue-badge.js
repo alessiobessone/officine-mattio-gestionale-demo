@@ -1,0 +1,14 @@
+/** Scalette GOD; priorità e nota sugli ordini autorizzati, senza ricreare le bozze. */
+import {state,rpc} from './data.js';
+import {queueRoles,queueDepartmentNote} from './work-queue-model.js';
+import {localizedHtml,labelHtml} from './i18n.js';
+import {esc} from './domain.js';
+let actor='',unread=0,priorities={};
+const key=()=>JSON.stringify(state.data?.profile||{});
+const bikeFields=[['MODELLO','Modello'],['TG','Taglia'],['TELAIO','Numero telaio']];
+const hasContent=(row,fields={})=>!!row||['ATTENZIONE - NOTA SINTETICA',...bikeFields.map(([key])=>key)].some(key=>String(fields[key]||'').trim());
+const content=(row,fields={})=>{const note=queueDepartmentNote(row?.note,fields['ATTENZIONE - NOTA SINTETICA']),details=bikeFields.filter(([key])=>String(fields[key]||'').trim());return localizedHtml`${row?localizedHtml`<strong class="work-priority-number"><small>Priorità</small>${Number(row.position)}</strong>`:''}<div class="work-priority-body">${details.length?localizedHtml`<dl class="work-priority-bike">${details.map(([key,label])=>localizedHtml`<div data-priority-bike-field="${key}"><dt>${labelHtml(label)}</dt><dd>${esc(fields[key])}</dd></div>`).join('')}</dl>`:''}${note?localizedHtml`<span class="work-priority-note"><strong>Nota per il reparto</strong>${esc(note)}</span>`:''}</div>`;};
+export function workQueuePosition(id){const position=actor===key()?Number(priorities[id]?.position):NaN;return Number.isFinite(position)&&position>0?position:Infinity;}
+export function workQueuePriorityHtml(id,fields={}){const row=actor===key()?priorities[id]:null;return `<div class="compact-work-priority" data-queue-order-priority="${esc(id)}" ${hasContent(row,fields)?'':'hidden'}>${content(row,fields)}</div>`;}
+export function workQueueButton(){return queueRoles(state.data?.profile).length?localizedHtml`<button type="button" data-action="work-queue">Scalette di lavoro <span data-work-queue-unread ${unread?'':'hidden'}>${unread}</span></button>`:'';}
+export async function refreshWorkQueueBadge(){const profile=state.data?.profile;if(!profile)return;const current=key();const rows=await rpc('work_queue_orders_get');if(key()!==current)return;const changed=actor!==current||JSON.stringify(priorities)!==JSON.stringify(rows||{});actor=current;priorities=rows||{};const fieldsByOrder=new Map((state.data?.orders||[]).map(order=>[order.id,order.fields]));for(const node of document.querySelectorAll('[data-queue-order-priority]')){const row=priorities[node.dataset.queueOrderPriority],fields=fieldsByOrder.get(node.dataset.queueOrderPriority)||{};node.hidden=!hasContent(row,fields);node.innerHTML=content(row,fields);}if(changed)document.dispatchEvent(new CustomEvent('om-work-priorities'));if(profile.role!=='god')return;const result=await rpc('work_queue_badge_get');if(key()!==current)return;unread=Number(result.unread)||0;for(const node of document.querySelectorAll('[data-work-queue-unread]')){node.textContent=String(unread);node.hidden=!unread;}}

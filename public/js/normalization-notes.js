@@ -1,0 +1,8 @@
+/** Responsabilità del modulo: Normalizzazione: anteprima, identità e applicazione controllata; modulo normalization-notes.
+ * API principali: normalizationNoteSuggestion.
+ * Dipendenze e contratti: README.md dell’edizione DEMO.
+ */
+// Match the complete standard value while retaining the original spelling of extra details.
+function indexedText(value){let text='',offset=0;const positions=[];for(const char of String(value??'')){const folded=char.normalize('NFD').replace(/\p{M}/gu,'').toLocaleUpperCase('it');for(const c of folded)if(/[\p{L}\p{N}]/u.test(c)){text+=c;for(let i=0;i<c.length;i++)positions.push({start:offset,end:offset+char.length});}offset+=char.length;}return {text,positions};}
+const wordChar=c=>!!c&&/[\p{L}\p{N}]/u.test(c);
+export function normalizationNoteSuggestion(source,standard){const original=String(source??''),indexed=indexedText(original),target=indexedText(standard).text;if(!target)return '';let position=indexed.text.indexOf(target);while(position>=0){const start=indexed.positions[position].start,end=indexed.positions[position+target.length-1].end;const before=Array.from(original.slice(0,start)).at(-1),after=Array.from(original.slice(end))[0];if(!wordChar(before)&&!wordChar(after)){let remainder=(original.slice(0,start)+' '+original.slice(end)).replace(/\(\s*\)|\[\s*\]/g,' ').replace(/\s+/g,' ').trim();remainder=remainder.replace(/^(?:[|:;,/]+\s*|[-–—](?:\s+|$))+/u,'').replace(/(?:\s*[|:;,/]+|\s+[-–—])+$/u,'').trim();if(/^\([^()]*\)$/.test(remainder)||/^\[[^\[\]]*\]$/.test(remainder))remainder=remainder.slice(1,-1).trim();return remainder;}position=indexed.text.indexOf(target,position+1);}return '';}

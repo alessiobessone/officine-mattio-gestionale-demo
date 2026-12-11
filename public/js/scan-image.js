@@ -1,0 +1,15 @@
+/** Responsabilità del modulo: Supporto applicativo: scan image.
+ * API principali: SCAN_MAX_EDGE, fittedImageSize, clampedCrop, documentGrayscale, imageCanvas, cropCanvas, rotatedCanvas (elenco completo nell’indice).
+ * Dipendenze e contratti: README.md dell’edizione DEMO.
+ */
+export const SCAN_MAX_EDGE=2000,SCAN_MAX_PAGES=20;
+export function fittedImageSize(width,height,maxEdge=SCAN_MAX_EDGE){if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)throw Error('Immagine non valida.');const scale=Math.min(1,maxEdge/Math.max(width,height));return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};}
+export function clampedCrop(crop,width,height){const x=Math.max(0,Math.min(width-1,Math.round(crop.x||0))),y=Math.max(0,Math.min(height-1,Math.round(crop.y||0)));return {x,y,width:Math.max(1,Math.min(width-x,Math.round(crop.width||width))),height:Math.max(1,Math.min(height-y,Math.round(crop.height||height)))};}
+export function documentGrayscale(pixels){for(let i=0;i<pixels.length;i+=4){const luminance=pixels[i]*.299+pixels[i+1]*.587+pixels[i+2]*.114;const v=Math.max(0,Math.min(255,Math.round((luminance-128)*1.2+143)));pixels[i]=pixels[i+1]=pixels[i+2]=v;}return pixels;}
+export async function imageCanvas(blob){
+ const url=URL.createObjectURL(blob),image=new Image();try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Impossibile leggere la foto. Usa un’immagine JPEG, PNG o un formato supportato da Safari.'));image.src=url;});const size=fittedImageSize(image.naturalWidth,image.naturalHeight),canvas=document.createElement('canvas');Object.assign(canvas,size);canvas.getContext('2d').drawImage(image,0,0,size.width,size.height);return canvas;}finally{image.src='';URL.revokeObjectURL(url);}
+}
+export function cropCanvas(source,crop){const r=clampedCrop(crop,source.width,source.height),canvas=document.createElement('canvas');canvas.width=r.width;canvas.height=r.height;canvas.getContext('2d').drawImage(source,r.x,r.y,r.width,r.height,0,0,r.width,r.height);return canvas;}
+export function rotatedCanvas(source){const canvas=document.createElement('canvas');canvas.width=source.height;canvas.height=source.width;const context=canvas.getContext('2d');context.translate(canvas.width/2,canvas.height/2);context.rotate(Math.PI/2);context.drawImage(source,-source.width/2,-source.height/2);return canvas;}
+export function canvasJpeg(canvas,quality=.86){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Impossibile preparare la pagina. Riprova.')),'image/jpeg',quality));}
+export async function scanPageFromCanvas(canvas){const blob=await canvasJpeg(canvas),size=fittedImageSize(canvas.width,canvas.height,240),thumb=document.createElement('canvas');Object.assign(thumb,size);thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);const thumbnail=await canvasJpeg(thumb,.76);thumb.width=thumb.height=0;return {blob,width:canvas.width,height:canvas.height,thumbnailUrl:URL.createObjectURL(thumbnail)};}

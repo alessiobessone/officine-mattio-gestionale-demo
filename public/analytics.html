@@ -1,0 +1,264 @@
+<!DOCTYPE html><!-- Responsabilità del modulo: cruscotto analitico isolato; dati autorizzati e lingua ricevuti dal contenitore. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Officine Mattio — Cruscotto ordini</title>
+
+
+
+<script src="/vendor/echarts-5.5.0.min.js"></script>
+<link rel="stylesheet" href="/analytics.css">
+</head>
+<body><div id="analyticsStatus" role="status"><span id="analyticsStatusMessage">Caricamento dei dati dal gestionale…</span> <button type="button" id="analyticsRetry">Riprova</button></div>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Analisi commesse · database gestionale</p>
+    <div class="h-flex">
+      <h1><span class="bikemark"><svg width="30" height="30" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--rosso)">
+      <circle cx="11" cy="34" r="8.5"/><circle cx="37" cy="34" r="8.5"/>
+      <path d="M11 34 L20 15 L30 15 M20 15 L27 34 L37 34 M27 34 L22 22 L14 22"/>
+      <circle cx="20" cy="15" r="1.6" fill="currentColor" stroke="none"/>
+    </svg></span>Officine Mattio<span class="dot">.</span> <span>cruscotto ordini</span></h1>
+      <div class="h-actions">
+        <div class="meta">
+          Periodo <b id="mRange">—</b><br>
+          Aggiornato <b id="mGen">—</b> · <b id="mTot">—</b> ordini
+        </div>
+        <button class="btn-exp" id="btnChartsPdf" type="button">Esporta grafici PDF</button>
+        <button class="btn-exp" id="btnOffline" style="display:none">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>
+          Versione offline (HTML)
+        </button>
+      </div>
+    </div>
+    <div class="ruler" id="ruler"><span class="dotend"></span></div>
+    <div class="tread"></div>
+  </header>
+
+  <div class="filters">
+    <label class="toggle accent" id="completionLabel" style="display:inline-flex;align-items:center;gap:8px">
+      <input type="checkbox" id="chkCompletamento"> MOSTRA PER DATA COMPLETAMENTO
+    </label>
+    <div class="fgroup"><span class="flabel">Anno</span>
+      <div class="seg" id="segAnno"></div>
+    </div>
+    <button class="toggle" id="btnCurYear">Solo anno in corso</button>
+    <button class="toggle accent" id="btnYoY">Confronto A/P</button>
+    <div class="fgroup"><span class="flabel">Da</span><input type="date" id="dtDa"></div>
+    <div class="fgroup"><span class="flabel">A</span><input type="date" id="dtA"></div>
+    <div class="fgroup"><span class="flabel">Tipo</span>
+      <span id="slotTipo"></span>
+    </div>
+    <div class="fgroup"><span class="flabel">Modello</span>
+      <span id="slotModello"></span>
+    </div>
+    <div class="fgroup"><span class="flabel">Stato telaio</span>
+      <span id="slotStatoTelaio"></span>
+    </div>
+    <div class="fgroup"><span class="flabel">Agente</span>
+      <span id="slotAgente"></span>
+    </div>
+    <div class="fgroup"><span class="flabel">Bici venduta</span>
+      <span id="slotVenduta"></span>
+    </div>
+    <button class="toggle accent on" id="btnTelaio">Solo con telaio</button>
+    <button class="toggle" id="btnImporto">Solo con importo</button>
+    <button class="toggle" id="btnComp">Filtri componenti &#9662;</button>
+    <button class="reset" id="btnReset">azzera filtri</button>
+    <span class="inview"><b id="inN">0</b> ordini in vista</span>
+  </div>
+  <p class="compnote" id="dateModeNote" aria-live="polite" style="margin-top:10px"></p>
+  <div class="chart-selection">
+    <span id="dashboardSelectionNote" role="status" aria-live="polite"></span>
+    <button class="reset" id="clearDashboardSelection" type="button" hidden>azzera selezioni grafici</button>
+  </div>
+  <div class="compwrap" id="compwrap">
+    <p class="compnote">Filtra per componente montato. I menu elencano i valori realmente presenti, dal piu' frequente.</p>
+    <div class="compgrid" id="compgrid"></div>
+  </div>
+
+  <nav class="view-nav" aria-label="Sezioni dashboard">
+    <button class="toggle on" id="btnOverview" type="button" aria-pressed="true" aria-controls="overviewSection">PANORAMICA ORDINI</button>
+    <button class="toggle accent" id="btnRevenue" type="button" aria-pressed="false" aria-controls="revenueSection">ANALISI FATTURATO</button>
+  </nav>
+  <section id="overviewSection" aria-label="Panoramica ordini">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <div class="panel full">
+      <div class="p-head">
+        <span class="p-title">Andamento mensile</span><span class="p-sub">ordini per mese</span>
+        <span class="spacer"></span>
+        <span class="seg-mini" id="segCumMese"><button data-v="per" class="on">Periodo</button><button data-v="cum">Cumulato</button></span>
+        <span class="seg-mini" id="segGranMese"><button data-v="mese" class="on">Mese</button><button data-v="settimana">Settimana</button></span>
+      </div>
+      <div class="chart c-wide" id="cMese"></div>
+    </div>
+
+    <div class="panel full">
+      <div class="p-head">
+        <span class="p-title">Modelli nel tempo</span><span class="p-sub">ordini/mese per modello (top 10 del filtro)</span>
+        <span class="spacer"></span>
+        <span class="seg-mini" id="segCumMod"><button data-v="per" class="on">Periodo</button><button data-v="cum">Cumulato</button></span>
+        <span class="seg-mini" id="segGranMod"><button data-v="mese" class="on">Mese</button><button data-v="settimana">Settimana</button></span>
+      </div>
+      <div class="chart" id="cModTempo" style="height:340px"></div>
+    </div>
+
+    <div class="panel full">
+      <div class="p-head">
+        <span class="p-title">Agenti nel tempo</span><span class="p-sub">ordini/periodo per agente</span>
+        <span class="spacer"></span>
+        <span class="seg-mini" id="segCumAg"><button data-v="per" class="on">Periodo</button><button data-v="cum">Cumulato</button></span>
+        <span class="seg-mini" id="segGranAg"><button data-v="mese" class="on">Mese</button><button data-v="settimana">Settimana</button></span>
+      </div>
+      <div class="chart" id="cAgTempo" style="height:320px"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Mix per tipo</span><span class="p-sub">quota ordini</span></div>
+      <div class="chart c-med" id="cTipo"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Importo ordini</span><span class="p-sub" id="subImporto">&mdash;</span></div>
+      <div class="chart c-med" id="cImporto"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Carico per agente</span><span class="p-sub">ordini gestiti</span></div>
+      <div class="chart c-med" id="cAgente"></div>
+    </div>
+    <div class="panel"><div class="p-head"><span class="p-title">Ordini per nazionalità del cliente</span><span class="p-sub">numero di ordini filtrati</span></div><div class="chart c-tall" id="cNazionalita"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Stato telaio</span><span class="p-sub">fase fisica / Virtual Lab</span></div>
+      <div class="chart c-med" id="cTelaio"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Top modelli</span><span class="p-sub">bici più ordinate</span></div>
+      <div class="chart c-tall" id="cModelli"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Top gruppi</span><span class="p-sub">gruppi trasmissione</span></div>
+      <div class="chart c-tall" id="cGruppi"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Bici &middot; Kit &middot; Telaio</span><span class="p-sub">unit&agrave; per tipologia di lavorazione</span></div>
+      <div class="chart c-med" id="cBiciKit"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head">
+        <span class="p-title">Importo medio</span><span class="p-sub" id="subMedio">&mdash;</span>
+        <span class="spacer"></span>
+        <span class="mini-selects">
+          <select id="selMedAg"><option value="all">Agente: tutti</option></select>
+          <select id="selMedMo"><option value="all">Modello: tutti</option></select>
+        </span>
+      </div>
+      <div class="chart c-med" id="cMedioImporto"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Tempo di completamento</span><span class="p-sub">ordini con telaio concluso &middot; dall'ordine alla conclusione</span></div>
+      <div class="chart c-med" id="cTempoConcl"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><span class="p-title">Tempo trascorso &middot; attivi con telaio</span><span class="p-sub">con telaio e stato telaio non concluso &middot; giorni dall'ordine ad oggi</span></div>
+      <div class="chart c-med" id="cTempoAperti"></div>
+    </div>
+  </div>
+
+  <div class="secbar">
+    <span class="eyebrow2">Caratteristiche dei gruppi</span>
+    <span class="p-sub">solo ordini con groupset · attributi derivati dai nomi</span>
+  </div>
+  <div class="grid">
+    <div class="panel"><div class="p-head"><span class="p-title">Per marca</span><span class="p-sub">quota</span></div><div class="chart c-med" id="cMarca"></div></div>
+    <div class="panel"><div class="p-head"><span class="p-title">Per velocità</span><span class="p-sub">11 / 12 / 13v</span></div><div class="chart c-med" id="cVel"></div></div>
+    <div class="panel"><div class="p-head"><span class="p-title">Tipo di cambio</span><span class="p-sub">elettronico / meccanico</span></div><div class="chart c-med" id="cCambio"></div></div>
+    <div class="panel"><div class="p-head"><span class="p-title">Disciplina</span><span class="p-sub">strada / gravel</span></div><div class="chart c-med" id="cDisc"></div></div>
+  </div>
+
+  <div class="secbar">
+    <span class="eyebrow2">Riepilogo per tipo</span>
+    <span class="p-sub" id="subRiepilogo">&mdash;</span>
+  </div>
+  <div class="panel full">
+    <div class="tscroll"><table class="gtable" id="rTipoTable"></table></div>
+  </div>
+
+  </section>
+  <section id="revenueSection" aria-labelledby="revenueTitle" hidden>
+    <div class="revenue-intro">
+      <p class="eyebrow">Analisi economica</p>
+      <h2 id="revenueTitle">Analisi fatturato</h2>
+      <p>Statistiche basate su <strong>IMPORTO TOTALE ORDINE</strong>: valore degli ordini registrati, non fatture emesse o incassi. Gli importi sono quelli del gestionale, senza rettifiche IVA o conversioni. Si considerano solo importi positivi.</p>
+      <p>Attivi e conclusi sono classificati solo per ordini con telaio, usando STATO TELAIO. Senza telaio o senza stato, il valore resta nel totale ma è indicato come non classificabile. Gli ordini con ANN in colonna H o STATO esattamente ANNULLATO sono esclusi dal cruscotto. La classificazione riguarda BICI COMPLETA, KIT TELAIO e SOLO TELAIO. MANCA nel numero telaio indica un telaio previsto, ancora da assegnare.</p>
+      <p id="revenueScope" aria-live="polite"></p>
+      <p>I filtri in alto e la selezione nei grafici restano attivi. Primo clic: solo il dato scelto. Secondo clic sullo stesso dato: tutto tranne quel dato. Terzo clic: annulla il filtro del grafico. Un dato diverso sostituisce la scelta nello stesso grafico; i filtri degli altri grafici restano attivi. Per vedere tutti i tipi di ordine, disattiva «Solo con telaio».</p>
+      <div class="revenue-tools">
+        <label for="revenueGran" class="flabel">Periodicità</label>
+        <select id="revenueGran"><option value="mese">Mensile</option><option value="settimana">Settimanale</option><option value="giorno">Giornaliera</option></select>
+        <span class="p-sub" id="revenueGranNote"></span>
+      </div>
+    </div>
+    <div id="revenueComparison" class="revenue-notice" hidden></div>
+    <div id="revenueEmpty" class="revenue-notice" role="status" hidden>Nessun ordine con importo positivo nei filtri e nella selezione attuali. Modifica i filtri o rimuovi la selezione per ampliare l’analisi.</div>
+    <div class="kpis" id="revenueKpis"></div>
+    <div class="secbar"><span class="eyebrow2">Andamento economico</span></div>
+    <div class="grid">
+      <div class="panel"><div class="p-head"><span class="p-title">Valore ordini nel tempo</span><span class="p-sub">importi per periodo</span></div><div class="chart" id="rvTrend" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore cumulato</span><span class="p-sub">somma progressiva nel periodo filtrato</span></div><div class="chart" id="rvCumulative" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Importo medio nel tempo</span><span class="p-sub">media per ordine valorizzato</span></div><div class="chart" id="rvAverage" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Ordini valorizzati nel tempo</span><span class="p-sub">volumi che generano gli importi</span></div><div class="chart" id="rvVolume" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per anno</span><span class="p-sub">totali degli anni presenti nel filtro</span></div><div class="chart" id="rvYear" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Distribuzione per mese dell’anno</span><span class="p-sub">mesi aggregati sugli anni filtrati</span></div><div class="chart" id="rvSeason" style="height:320px"></div></div>
+    </div>
+    <div class="secbar"><span class="eyebrow2">Composizione del valore</span></div>
+    <div class="grid">
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per agente</span><span class="p-sub">primi 12 per valore + altri</span></div><div class="chart" id="rvAgent" style="height:370px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per modello</span><span class="p-sub">primi 12 per valore + altri</span></div><div class="chart" id="rvModel" style="height:370px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per nazionalità del cliente</span><span class="p-sub">importi degli ordini filtrati</span></div><div class="chart" id="rvNationality" style="height:370px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per cliente</span><span class="p-sub">primi 12 per valore + altri</span></div><div class="chart" id="rvClient" style="height:370px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per tipologia</span><span class="p-sub">quota del valore degli ordini</span></div><div class="chart" id="rvType" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per stato telaio</span><span class="p-sub">situazione della lavorazione</span></div><div class="chart" id="rvFrame" style="height:370px"></div></div>
+    </div>
+    <div class="secbar"><span class="eyebrow2">Distribuzione e concentrazione</span></div>
+    <div class="grid">
+      <div class="panel"><div class="p-head"><span class="p-title">Valore per fascia di importo</span><span class="p-sub">somma in euro, non numero di ordini</span></div><div class="chart" id="rvPrice" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Valore degli ordini attivi con telaio per età</span><span class="p-sub">giorni dalla data dell’ordine</span></div><div class="chart" id="rvAge" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Concentrazione del valore per cliente</span><span class="p-sub">quota cumulata · clienti nominati · top 20 + altri</span></div><div class="chart" id="rvPareto" style="height:320px"></div></div>
+      <div class="panel"><div class="p-head"><span class="p-title">Agenti: volume e importo medio</span><span class="p-sub">ogni punto è un agente · passa sul punto per il totale</span></div><div class="chart" id="rvScatter" style="height:320px"></div></div>
+    </div>
+  </section>
+
+  <div class="secbar">
+    <span class="eyebrow2">Dettaglio ordini</span>
+    <span class="secbar-r">
+      <span class="p-sub" id="subOrdini">&mdash;</span>
+      <button class="btn-exp" id="btnCsv"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>Esporta CSV</button>
+    </span>
+  </div>
+  <div class="chart-selection">
+    <span id="chartSelectionNote" role="status" aria-live="polite"></span>
+    <button class="reset" id="clearChartSelection" type="button" hidden>azzera selezioni grafici</button>
+  </div>
+  <div class="panel full">
+    <div class="tscroll"><table class="gtable" id="oTable"></table></div>
+  </div>
+
+  <footer>
+    Fonte: database Supabase del gestionale · dati aggiornati all’ultima lettura. La data di completamento usa DATA ULTIMA AZIONE, come nel cruscotto originale. I filtri e la selezione nei grafici agiscono su tutta la dashboard. Le linee Obiettivo indicano il riferimento pianificato.
+    <svg class="footer-wheel" width="90" height="90" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4">
+      <circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="2"/>
+      <path d="M24 4 L24 44 M4 24 L44 24 M9.5 9.5 L38.5 38.5 M38.5 9.5 L9.5 38.5"/>
+    </svg>
+  </footer>
+</div>
+
+<script type="module" src="/js/analytics-engine.js"></script>
+</body>
+</html>

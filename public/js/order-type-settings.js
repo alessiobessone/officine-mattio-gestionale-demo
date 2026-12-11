@@ -1,0 +1,20 @@
+/** Responsabilità del modulo: Ordini: schede, filtri e proiezioni; modulo order-type-settings.
+ * API principali: orderTypesDialog.
+ * Dipendenze e contratti: README.md dell’edizione DEMO.
+ */
+import {compareNatural} from './natural-sort.js';
+import {localizedHtml,uiMarkup} from './i18n.js';
+import {state,rpc,refreshMetadata,isAdmin} from './data.js';
+import {esc,norm} from './domain.js';
+import {$,openDialog,table,run,toast} from './ui.js';
+import {orderTypeBadge,orderTypeStyle,orderTypeTone,orderTypeColor,validTypeColor} from './order-types.js';
+export function orderTypesDialog(rerender=()=>{},draft=null){if(!isAdmin())return;const original=structuredClone(state.data.settings?.order_type_colors||{}),colors=draft||{...original};const types=[...new Set([...state.data.catalogs.values.filter(v=>v.field==='TIPO'&&v.status!=='merged'&&v.status!=='inactive').map(v=>v.label),...state.data.orders.map(o=>o.fields.TIPO),...Object.keys(original)].map(norm).filter(Boolean))].sort((a,b)=>compareNatural(a,b));
+ const preview=k=>localizedHtml`<div class="type-preview-row order-type-${orderTypeTone(k)}" style="${orderTypeStyle(k,colors)}">${orderTypeBadge(k,colors)}</div>`;
+ openDialog('Tipi di ordine e colori',localizedHtml`<div class="order-type-settings"><p>Scegli il colore di ciascun tipo: sarà visibile a tutti gli utenti negli elenchi. I colori degli avvisi di materiale mancante rimangono prioritari.</p><form id="order-types-form">${table(['Tipo ordine','Ordini','Colore','Anteprima',''],types.map((k,i)=>[esc(k),String(state.data.orders.filter(o=>norm(o.fields.TIPO)===k).length),localizedHtml`<div class="type-color-control" data-type-index="${i}"><input type="color" data-type-picker="${i}" value="${orderTypeColor(k,colors)}" aria-label="Colore ${esc(k)}"><input type="text" data-type-hex="${i}" value="${orderTypeColor(k,colors)}" pattern="#[0-9A-Fa-f]{6}" maxlength="7" aria-label="Codice colore ${esc(k)}" required></div>`,localizedHtml`<div class="type-preview" data-type-preview="${i}">${preview(k)}</div>`,localizedHtml`<button type="button" class="type-reset" data-type-reset="${i}">Ripristina</button>`]))}</form><div class="type-new"><label>Nuovo tipo ordine<input id="new-order-type" maxlength="1000" placeholder="Descrizione del tipo"></label><button type="button" id="create-order-type">Aggiungi tipo</button></div><p class="subtle">Per correggere o accorpare i nomi utilizza la tabella TIPO in Tabelle e normalizzazione. Aggiungere un tipo non modifica gli ordini esistenti. Premi Salva colori per confermare le scelte.</p></div>`,uiMarkup('<button class="primary" form="order-types-form">Salva colori</button>'));
+ const update=(i,color)=>{const k=types[i];colors[k]=color.toLowerCase();$(`[data-type-picker="${i}"]`).value=color;$(`[data-type-hex="${i}"]`).value=color;$(`[data-type-preview="${i}"]`).innerHTML=preview(k);};
+ for(const el of $('#modal').querySelectorAll('[data-type-picker]'))el.oninput=()=>update(Number(el.dataset.typePicker),el.value);
+ for(const el of $('#modal').querySelectorAll('[data-type-hex]'))el.oninput=()=>{if(validTypeColor(el.value))update(Number(el.dataset.typeHex),el.value);};
+ for(const el of $('#modal').querySelectorAll('[data-type-reset]'))el.onclick=()=>{const i=Number(el.dataset.typeReset),k=types[i];delete colors[k];$(`[data-type-picker="${i}"]`).value=orderTypeColor(k);$(`[data-type-hex="${i}"]`).value=orderTypeColor(k);$(`[data-type-preview="${i}"]`).innerHTML=preview(k);};
+ $('#order-types-form').onsubmit=e=>{e.preventDefault();run(async()=>{await rpc('order_type_colors',{colors,expected:original});await refreshMetadata();$('#modal').close();rerender();toast('Colori dei tipi di ordine salvati per tutti gli utenti.');},$('#modal .primary'));};
+ $('#create-order-type').onclick=()=>run(async()=>{const label=$('#new-order-type').value.trim();if(!label)throw Error('Scrivi il nome del nuovo tipo di ordine.');await rpc('catalog_create',{field:'TIPO',label});await refreshMetadata();rerender();orderTypesDialog(rerender,colors);toast('Tipo aggiunto alla tabella. Puoi scegliere il suo colore.');},$('#create-order-type'));
+}

@@ -1,0 +1,107 @@
+/* Responsabilità del modulo: color-theme; regole di presentazione nella cascata definita da index.html.
+ * Conservare stampa, breakpoint mobili e prefers-reduced-motion quando si modificano gli stili. */
+/* Appearance preference is device-local. Screen only: printed documents retain their palette. */
+@media screen {
+ :root{color-scheme:light}
+ .color-theme-control{display:flex;align-items:center;gap:9px;margin:0 0 12px;min-width:0;color:var(--muted);font-size:11px}
+ .color-theme-control>span{flex:none}
+ .color-theme-control>select{width:auto;flex:1;min-width:0;min-height:36px;padding:7px 10px;font-size:12px;background-image:none}
+ .auth-form .color-theme-control{margin-bottom:25px;max-width:320px;margin-left:auto}
+ html[data-theme=dark]{color-scheme:dark;--ink:#e3eaf4;--muted:#a7b6c9;--line:#3c4c61;--paper:#101722;--green:#89aaff;--ui-focus:#89aaff;--om-blue:#436cf5}
+ html[data-theme=dark] body{background:var(--paper);color:var(--ink)}
+ html[data-theme=dark] :is(.auth,.auth-form,.shell>.main,.sheet-body){background:var(--paper);color:var(--ink)}
+ html[data-theme=dark] :is(.panel,.card,.sheet-head,.sheet-actions,.reader-section,.order-filter-layout,.saved-views-bar,.table-wrap,.todo-card,.todo-inline-editor,.agent-conversation,.agent-thread-create,.conversation-order-data,.legacy-material-compact,.saved-view-values,.saved-view-selection,.order-section-picker){background:#1a2534;border-color:var(--line);color:var(--ink)}
+ html[data-theme=dark] :is(dialog,.db-combobox-list,.db-suggestion-menu){background:#1a2534;border-color:var(--line);color:var(--ink)}
+ html[data-theme=dark] :is(input,select,textarea){background-color:#111c2a;border-color:#52647d;color:#e6edf8}
+ html[data-theme=dark] :is(input,textarea)::placeholder{color:#9aacc3}
+ html[data-theme=dark] :is(input,select,textarea):disabled{background:#263244;color:#b1bfd2;-webkit-text-fill-color:#b1bfd2}
+ html[data-theme=dark] :is(input,select,textarea):focus{border-color:#89aaff;outline-color:#89aaff88;box-shadow:0 0 0 3px #89aaff22}
+ html[data-theme=dark] :is(button,a,summary):focus-visible{outline-color:#a7bfff}
+ html[data-theme=dark] button{background-color:#25364d;color:#e1eaf8;border-color:#52647d}
+ html[data-theme=dark] button.primary{background:#365de2;color:#fff;border-color:#89aaff}
+ html[data-theme=dark] button.danger{background:#49242f;color:#ffc2c8;border-color:#b26070}
+ html[data-theme=dark] :is(label,.muted,.subtle,.hint,.field-heading){color:var(--muted)}
+ html[data-theme=dark] :is(.panel h2,.panel h3,.auth-form h2,.sheet-head h2,.card .metric,.todo-title-open,.component-overview-heading h3){color:var(--ink)}
+ html[data-theme=dark] :is(.card small,.card .hint,.multi-filter-button>span,.saved-views-main>label,.order-selection-tools>span,.view-criteria-summary,.topbar p,.topbar strong,.sidebar-bottom,.sidebar .brand>span){color:#afbed2}
+ html[data-theme=dark] .multi-filter-button>strong{color:#e1eaf8}
+ html[data-theme=dark] .shell>.sidebar{background:#1a2534f2;color:var(--ink);border-color:var(--line);box-shadow:0 12px 50px #0004}
+ html[data-theme=dark] .sidebar .brand-logo{filter:brightness(0) invert(1)}
+ html[data-theme=dark] :is(.sidebar .brand,.sidebar-bottom,.topbar,.panel>.panel-title,.order-selection-tools,.component-overview-legend){border-color:var(--line)}
+ html[data-theme=dark] .sidebar .nav button{background:transparent;color:#c5d1e2;border-color:transparent}
+ html[data-theme=dark] .sidebar .nav button.active{background:#365de2;color:#fff;border-color:#89aaff}
+ html[data-theme=dark] .sidebar .nav-section-label{color:#a7b6c9}
+ html[data-theme=dark] :is(.sidebar-bottom button,.topbar button){background:#25364d;color:#e1eaf8;border-color:#52647d}
+ html[data-theme=dark] .topbar .message-topbar-label{color:#bbceff}
+ html[data-theme=dark] .auth-form .eyebrow{color:#9db7ff}
+ html[data-theme=dark] .order-search-controls>#order-search{background:#111c2a;color:#e6edf8;border-color:#89aaff}
+ html[data-theme=dark] .order-search-controls>[data-action=clear-filters]{background:#b82c40;color:#fff;border-color:#f47c8d}
+ html[data-theme=dark] .tabs button.active{background:#365de2;color:#fff;border-color:#89aaff}
+ html[data-theme=dark] th{background:#25364d;color:#dae5f6;border-color:#52647d}
+ html[data-theme=dark] td{border-color:var(--line)}
+ html[data-theme=dark] .orders-table .order-secondary-headings th{background:#25364d;color:#b9c9de;border-color:#52647d}
+ /* Type rows retain their configured hue; status badge colors remain authoritative. */
+ html[data-theme=dark] .orders-table .order-type-row:not(.order-cancelled)>td,html[data-theme=dark] .order-card.order-type-row:not(.order-cancelled){background:color-mix(in srgb,#172233 91%,var(--type-row,#8fa7c7));color:#e3eaf4}
+ html[data-theme=dark] .order-type-row:not(.order-cancelled) :is(.order-cell,.order-model-size,.order-card-field,h3){color:#e3eaf4}
+ html[data-theme=dark] .order-type-row:not(.order-cancelled) :is(.order-date .order-cell,.order-kreta-status,.note){color:#b9c9de}
+ html[data-theme=dark] .order-editor :is(.order-section,.reader-section){background:#1a2534;border-color:#52647d;color:var(--ink);box-shadow:inset 0 0 0 1px #52647d}
+ html[data-theme=dark] .order-editor .order-section>legend{background:#1a2534;color:#bdceff}
+ html[data-theme=dark] .order-section-toggle{color:#bdceff}
+ html[data-theme=dark] .order-editor .component-control{background:#202d3f;border-color:#52647d;box-shadow:inset 0 0 0 1px #52647d}
+ html[data-theme=dark] .component-control:focus-within{background:#26364c}
+ html[data-theme=dark] .component-control .field-heading{color:#d5e1f2}
+ html[data-theme=dark] :is(.component-note-and-used textarea,.material-control){background:#111c2a;border-color:#52647d;color:#e6edf8}
+ html[data-theme=dark] .component-question>button{background:#253b60;border-color:#6a87ba;color:#c9dbff}
+ html[data-theme=dark] :is(.component-overview,.order-assembly-summary){background:#1a2534;border-color:#52647d;color:#e3eaf4}
+ html[data-theme=dark] .component-overview-group .component-overview-grid{background:#111c2a}
+ html[data-theme=dark] .component-overview-item:not(.missing){background:#25364d;color:#e3eaf4;border-color:#52647d}
+ html[data-theme=dark] .component-overview-item:not(.missing) :is(strong,.component-overview-value){color:#e3eaf4}
+ html[data-theme=dark] .component-overview-item.missing{color:#7d1010}
+ html[data-theme=dark] :is(.todo-dock,.message-dock){background:#172233;border-color:#52647d}
+ html[data-theme=dark] :is(.todo-dock [data-dock-quick],.todo-inline-editor,.legacy-missing-content){background:#202d3f;border-color:#52647d;color:#e3eaf4}
+ html[data-theme=dark] .agent-message{background:#223454;color:#e3eaf4;border-color:#657fa9}
+ html[data-theme=dark] .agent-message.from-office{background:#173c36;color:#def5ec;border-color:#4c9d88}
+ html[data-theme=dark] :is(.db-combobox-option,.db-suggestion-option){background:#1a2534;color:#e3eaf4}
+ html[data-theme=dark] :is(.db-combobox-option,.db-suggestion-option):is(:hover,[aria-selected=true]){background:#365de2;color:#fff}
+ html[data-theme=dark] a{color:#afc7ff}
+ html[data-theme=dark] .page-head a{color:#e1eafa}
+ html[data-theme=dark] .badge.gray{background:#35465f;color:#e6edf8}
+ html[data-theme=dark] .badge.red{background:#552b37;color:#ffc8ce}
+ html[data-theme=dark] .badge.warn{background:#493b20;color:#ffe0a1}
+ html[data-theme=dark] :is(.alert,.view-modified){background:#493b20;color:#ffe0a1;border-color:#9a8050}
+ html[data-theme=dark] .alert.error{background:#49242f;color:#ffc2c8;border-color:#b26070}
+ /* Semantic badges use their inline/custom colors, including cancelled and missing states. */
+ html[data-theme=dark] .order-editor .order-status-emphasis{background:#203756;border-color:#82a7ff;color:#e3eaf4}
+ html[data-theme=dark] .order-editor .order-status-emphasis :is(.field-heading,dt),html[data-theme=dark] .order-editor .reader-section>summary{color:#c8daff}
+ html[data-theme=dark] .component-overview-help,html[data-theme=dark] .component-overview-legend>span{color:#b9c9de}
+ html[data-theme=dark] .component-overview-item.incomplete>span>small:last-child,html[data-theme=dark] .order-incomplete-details{color:#ceadff}
+ html[data-theme=dark] .component-overview-item.model-pending>span>small:last-child{color:#ffe0a1}
+ html[data-theme=dark] .component-overview-item:not(.missing) .component-overview-note{color:#b9c9de}
+ html[data-theme=dark] .component-overview-item.missing strong{color:#7d1010}
+ html[data-theme=dark] .topbar .message-topbar{background:#25364d!important;color:#e1eaf8;border-color:#52647d}
+ html[data-theme=dark] .topbar .message-topbar .message-topbar-label{color:#e1eaf8}
+
+}
+@media screen and (hover:hover){
+ html[data-theme=dark] button:not(:disabled):hover{background-color:#344b6a;border-color:#9db7ff}
+ html[data-theme=dark] button.primary:not(:disabled):hover{background:#284bc9}
+ html[data-theme=dark] .sidebar .nav button:not(.active):hover{background:#2b3d57;color:#e3eaff;border-color:#52647d}
+}
+@media screen and (max-width:760px){.color-theme-control>select{font-size:16px;min-height:40px}.sidebar-bottom .color-theme-control{flex-wrap:wrap}.sidebar-bottom .color-theme-control>select{width:100%}}
+@media print{.color-theme-control{display:none!important}}
+
+.demo-access{display:grid;gap:8px;margin-top:18px}.demo-access small{color:var(--muted)}
+@media screen{
+ html[data-theme=dark] :is(.agent-requests,.agent-request-card,.audience-search-results,.message-audience){background:#1a2534;color:#e3eaf4;border-color:#657fa9}
+ html[data-theme=dark] :is(.conversation-table .is-unread,.agent-request-card.is-unread){background:#253b60;color:#e3eaf4}
+ html[data-theme=dark] .conversation-table tr[data-thread-open]:is(:hover,:focus){background:#344b6a;color:#fff}
+ html[data-theme=dark] .agent-request-card.is-selected{background:#253b60;color:#e3eaf4;outline-color:#9db7ff}
+ html[data-theme=dark] :is(.agent-request-card strong,.agent-conversation>header h3,.conversation-order-data dt){color:#c8daff}
+ html[data-theme=dark] :is(.agent-request-meta small,.agent-request-footer small,.agent-conversation>header p,.agent-conversation>header small,.agent-message time,.agent-request-preview){color:#b9c9de}
+ html[data-theme=dark] :is(.message-audience-label,.message-audience legend){color:#d7bdff}
+ html[data-theme=dark] .message-email-state{color:#a0ddea}
+ html[data-theme=dark] .order-inline-amount{color:#b5e6bd!important}
+ html[data-theme=dark] .column-drag-handle{color:#dae5f6!important}
+ html[data-theme=dark] .audience-person{background:#463361;color:#f0e5ff}
+ html[data-theme=dark] .audience-office{background:#35465f;color:#e6edf8}
+ html[data-theme=dark] .audience-person>button{background:#25364d;color:#eedfff}
+}

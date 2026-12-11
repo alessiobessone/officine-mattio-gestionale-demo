@@ -1,0 +1,73 @@
+/** Responsabilità del modulo: Materiali: mancanze, arrivi e comunicazioni; modulo material-management.
+ * API principali: GROUP_PART_COMPONENTS, MATERIAL_FIELDS, MATERIAL_KEYS, MATERIAL_FAMILIES, materialLabel, groupPresenceText, materialDescription (elenco completo nell’indice).
+ * Dipendenze e contratti: README.md dell’edizione DEMO.
+ */
+import {componentAlreadyProcured} from './component-procured.js';
+import {labelHtml,localizedHtml,uiMarkup} from './i18n.js';
+import {independentComponent,effectiveComponentGroup,componentGroup} from './component-groups.js';
+import {componentAlreadyMounted} from './component-mounted.js';
+import {modelChoiceFields} from './component-model-choice.js';
+import {isExtraComponent,extraComponentLabel,onExtraType,onExtraComponent,registerOrderExtras}from './extra-components.js';
+import {componentNotPresent} from './component-presence.js';
+import {icon} from './icons.js';
+import {materialGroupFields} from './component-groups.js';
+import {ASSEMBLY_COMPONENTS,STANDARD_COMPONENTS,GROUP_MATERIAL_COMPONENTS,componentValue} from './assembly-components.js';
+import {ORDER_COMPONENTS,cancelled,esc} from './domain.js';
+export const GROUP_PART_COMPONENTS=[...GROUP_MATERIAL_COMPONENTS,'DISCO ANTERIORE','DISCO POSTERIORE'];
+export const MATERIAL_FIELDS=['MANCA',...Array.from({length:5},(_,i)=>'COMPONENTE '+(i+1))];
+export const MATERIAL_KEYS=['GRUPPO',...ORDER_COMPONENTS];
+export const MATERIAL_FAMILIES=[['GRUPPO',['GRUPPO','PEDIVELLA','CORONE','CASSETTA',...ASSEMBLY_COMPONENTS.filter(c=>c.family===1).map(c=>c.key)]],['Ruote e pneumatici',['RUOTE','CORPETTO','COPERTONI','CAMERE']],['Cockpit',['MANUBRIO','STEM','NASTRO','GARMIN MOUNT']],['Sella e reggisella',['SELLA','REGGISELLA']],['Accessori e altro',['CAGE','PEDALI','ALTRO1','ALTRO2','ALTRO3']]];
+onExtraComponent(k=>{if(!MATERIAL_KEYS.includes(k))MATERIAL_KEYS.push(k);if(!MATERIAL_FAMILIES[4][1].includes(k))MATERIAL_FAMILIES[4][1].push(k);});
+export const materialLabel=(k,fields={})=>isExtraComponent(k)?extraComponentLabel(fields,k):ASSEMBLY_COMPONENTS.find(c=>c.key===k)?.label||({'GARMIN MOUNT':'GARMIN MOUNT',PEDALI:'Pedali',STEM:'Attacco',CAGE:'Portaborraccia',ALTRO1:'Altro 1',ALTRO2:'Altro 2',ALTRO3:'Altro 3'}[k]||String(k).toLowerCase().replace(/^./,c=>c.toUpperCase()));
+const groupSpecs=f=>[['Pedivella','PEDIVELLA'],['Corone','CORONE'],['Cassetta','CASSETTA'],['Disco anteriore','DISCO ANTERIORE'],['Disco posteriore','DISCO POSTERIORE']].filter(([,k])=>!f.__GROUP_PRESENT?.[k]&&!componentNotPresent(f,k)).map(([label,k])=>' | '+label+': '+(String(f[k]||'').trim()||'NON INDICATO')+(k==='CORPETTO'&&options.relativeWheel?' relativo':'')+(String(f['NOTE '+k]||'').trim()?' | Note '+label.toLowerCase()+': '+String(f['NOTE '+k]).trim():'' )).join('');
+export function groupPresenceText(presence={},fields={}){const present=GROUP_PART_COMPONENTS.filter(k=>(presence[k]||componentAlreadyMounted(fields,k))&&!componentNotPresent(fields,k));if(!present.length)return '';const missing=GROUP_PART_COMPONENTS.filter(k=>!(presence[k]||componentAlreadyMounted(fields,k))&&!componentNotPresent(fields,k));return ' | PRESENTI IN GRUPPO MANCANTE: '+present.map(materialLabel).join('; ')+' | DA RICEVERE: '+(missing.map(materialLabel).join('; ')||'nessuna parte');}
+export const materialDescription=(k,fields,quantity=1,options={})=>{const f=modelChoiceFields(materialGroupFields(fields,k));return (Number(quantity)||1)+' '+(k==='RUOTE'?((Number(quantity)||1)>1?'coppie':'coppia')+' di ruote':materialLabel(k,f))+((STANDARD_COMPONENTS.includes(k)?'STANDARD':componentValue(f,k)).trim()?': '+(STANDARD_COMPONENTS.includes(k)?'STANDARD':componentValue(f,k)).trim():'')+(k==='CORPETTO'&&options.relativeWheel?' relativo':'')+(String(f['NOTE '+k]||'').trim()?' | Note: '+String(f['NOTE '+k]).trim():'')+(k==='CORPETTO'&&!options.relativeWheel?' per '+(String(f.RUOTE||'').trim()||'RUOTA NON INDICATA')+(String(f['NOTE RUOTE']||'').trim()?' | Note ruote: '+String(f['NOTE RUOTE']).trim():''):'')+(k==='GRUPPO'?groupSpecs(f)+groupPresenceText(f.__GROUP_PRESENT,f):'')+(GROUP_PART_COMPONENTS.includes(k)&&!independentComponent(fields,k)?' | Gruppo: '+([String(f.GRUPPO||'').trim()||'NON INDICATO',String(f['NOTE GRUPPO']||'').trim()].filter(Boolean).join(' | Note: ')):'')+(f.__LEGACY_MISSING?.[k]?' | Richiesta precedente: '+f.__LEGACY_MISSING[k]:'');};
+export function conciseMaterialDescription(key,fields={},quantity=1,options={}){const n=Number(quantity)||1,label=key==='RUOTE'?(n===1?'coppia ruote':'coppie ruote'):materialLabel(key,fields),standard=STANDARD_COMPONENTS.includes(key),part=GROUP_PART_COMPONENTS.includes(key),group=effectiveComponentGroup(fields,key)||'NON INDICATO',value=standard?group:String(fields[key]||'').trim();return n+' '+label+(value?': '+value:'')+(key==='CORPETTO'?(options.relativeWheel?' relativo':fields.RUOTE?' per '+fields.RUOTE:''):'')+(key==='CORPETTO'&&!options.relativeWheel&&String(fields['NOTE RUOTE']||'').trim()?' | Note ruote: '+String(fields['NOTE RUOTE']).trim():'')+(componentAlreadyProcured(fields,key)?' | GIÀ REPERITO':'')+(fields['MODELLO DA SCEGLIERE '+key]==='SI'?' (da scegliere)':'')+(part&&!standard&&!independentComponent(fields,key)?' | Gruppo: '+group:'')+(String(fields['NOTE '+key]||'').trim()?' | Note: '+String(fields['NOTE '+key]).trim():'');}
+export const conciseStoredMaterial=value=>String(value||'').trim();
+const conciseMissingText=value=>String(value||'').split(';').map(conciseStoredMaterial).join('; ');
+export const conciseMaterialRow=(m,fields={},options={})=>m.component_key?conciseMaterialDescription(m.component_key,fields,m.quantity,options):conciseStoredMaterial(m.material_detail||m.description);
+export const materialStatus=m=>m?.archived?'Archiviato':m?.cancelled?'Annullato':({missing:'Mancante',arrived:'Arrivato',available:'Non segnalato'}[m?.material_status]||'Non segnalato');
+export const activeMaterials=(rows,id)=>rows.filter(m=>m.order_id===id&&!m.archived&&!m.cancelled);
+export function projectMaterials(fields,rows,groupPresent={}){registerOrderExtras(fields);fields={...fields,__GROUP_PRESENT:groupPresent,__LEGACY_MISSING:Object.fromEntries(rows.filter(m=>m.component_key&&m.legacy_source?.raw).map(m=>[m.component_key,m.legacy_source.raw]))};const result={},parts=[];MATERIAL_FAMILIES.forEach(([name,keys],i)=>{const items=cancelled(fields)?[]:rows.filter(m=>!m.archived&&!m.cancelled&&!componentNotPresent(fields,m.component_key)&&m.material_status==='missing'&&(keys.includes(m.component_key)||i===4&&!m.component_key)).sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id||'').localeCompare(String(b.id||'')));const descriptions=items.map(m=>m.component_key?materialDescription(m.component_key,fields,m.quantity):m.description);const text=descriptions.length?name+': '+descriptions.join('; '):'';result['COMPONENTE '+(i+1)]=text;if(text)parts.push(text);});result.MANCA=parts.length?'MANCA '+parts.join(' - '):'';return result;}
+export function materialControls(key,status,editable,quantity=1){return localizedHtml`<div class="material-control" data-material-control="${esc(key)}"><span class="badge ${status==='missing'?'warn':''}">${materialStatus({material_status:status})}</span>${editable&&status==='missing'?localizedHtml`<label class="material-quantity">Quantità${labelHtml(key==='RUOTE'?' (coppie)':'')}<input type="number" min="1" max="9999" step="1" required value="${esc(quantity)}" data-material-quantity="${esc(key)}" aria-label="Quantità ${esc(key)}"></label>`:''}${editable?localizedHtml`<button type="button" data-material-toggle="${esc(key)}">${icon(status==='missing'?'check':'missing')}${labelHtml(status==='missing'?'Segna arrivato':'Segnala mancante')}</button>${status!=='available'?localizedHtml`<button type="button" data-material-reset="${esc(key)}">Annulla segnalazione</button>`:''}`:''}</div>`;}
+export function legacyMaterialsHtml(legacy,compact=false){if(!legacy?.fields)return '';return localizedHtml`<details class="legacy-material-archive ${compact?'legacy-material-compact':'panel'}"><summary><strong>Archivio materiale precedente</strong></summary><p class="subtle">Solo consultazione: queste voci non sono mancanze attive e non vengono proposte nelle email.</p><dl>${MATERIAL_FIELDS.filter(k=>legacy.fields[k]).map(k=>localizedHtml`<dt>${esc(k)}</dt><dd>${esc(legacy.fields[k])}</dd>`).join('')}</dl></details>`;}
+
+// The old MANCA flag retains operational meaning even after the structured-material cutover.
+export const legacyMissingText=record=>record?.material_legacy?.converted_at?'':String(record?.material_legacy?.fields?.MANCA??'').trim();
+export const currentMissingText=record=>String(record?.fields?.MANCA??'').trim();
+export const orderHasMissing=record=>!!(currentMissingText(record)||legacyMissingText(record)&&!legacyAlertHidden(record));
+// A display preference only: archived data and operational shortage rules remain intact.
+const legacyVisibilityKey=record=>'om-hide-legacy-material:'+record.id;
+export function legacyAlertHidden(record){try{return !!record?.id&&localStorage.getItem(legacyVisibilityKey(record))===legacyMissingText(record);}catch{return false;}}
+export function setLegacyAlertHidden(record,hidden){try{if(hidden)localStorage.setItem(legacyVisibilityKey(record),legacyMissingText(record));else localStorage.removeItem(legacyVisibilityKey(record));}catch{}}
+export function orderMissingHtml(record,detail=false,materials=[]){
+ const rows=materials.filter(m=>(!m.order_id||m.order_id===record.id)&&!m.archived&&!m.cancelled&&m.material_status==='missing');
+ const current=(rows.length?rows.map(m=>conciseMaterialRow(m,record.fields)).join(' · '):conciseMissingText(currentMissingText(record))).replace(/Gruppo, trasmissione e freni/gi,'GRUPPO'),hidden=legacyAlertHidden(record),legacy=!detail&&hidden?'':legacyMissingText(record);
+ if(!legacy&&!current)return '';
+ const previous=legacy?(detail?localizedHtml`<div class="legacy-missing-row">${hidden?uiMarkup('<b>Segnalazione vecchia gestione nascosta</b>'):localizedHtml`<details class="legacy-missing-disclosure"><summary><b>MANCA · vecchia gestione</b><small>Apri dettagli</small></summary><div class="legacy-missing-content"><span>${esc(legacy)}</span><small>Materiale mancante segnalato nella vecchia gestione.</small></div></details>`}<button type="button" id="toggle-legacy-material" aria-expanded="${!hidden}">${labelHtml(hidden?'Mostra vecchia gestione':'Nascondi vecchia gestione')}</button></div>`:localizedHtml`<div><b>MANCA · vecchia gestione</b><span>${esc(legacy)}</span></div>`):'';
+ return localizedHtml`<div class="${hidden&&!current?'legacy-alert-hidden':'order-missing-alert'} ${detail?'order-missing-detail':''}" ${detail?'id="order-missing-summary"':''}>${!hidden||current?uiMarkup('<strong>⚠ MATERIALE MANCANTE</strong>'):''}${current||legacy?localizedHtml`<button type="button" data-copy-missing="${esc('⚠ Materiale mancante - '+[current,legacy].filter(Boolean).join(' · '))}">COPIA</button>`:''}${previous}${current?localizedHtml`<div><span>${MATERIAL_FAMILIES.reduce((html,[name])=>html.replaceAll(esc(name)+':',localizedHtml(["<strong>",":</strong>"],esc(name))),esc(current))}</span></div>`:''}</div>`;
+}
+
+// The list shows quantities and component names; full specifications remain in the order.
+export function orderMissingCompactHtml(record,materials=[],iconOnly=false){
+ const current=conciseMissingText(currentMissingText(record)),legacy=legacyAlertHidden(record)?'':legacyMissingText(record);
+ if(!current&&!legacy)return '';
+ if(iconOnly){const details=[materials.filter(m=>m.order_id===record.id&&!m.archived&&!m.cancelled&&m.material_status==='missing').map(m=>conciseMaterialRow(m,record.fields)).join(' · ')||current,legacy?'Vecchia gestione':''].filter(Boolean).join('\n\n');return localizedHtml`<span class="order-missing-icon" tabindex="0" role="img" aria-label="${esc('Materiale mancante: '+details)}" title="${esc(details)}" data-hint="${esc(details)}">${icon('warning')}</span>`;}
+ const missing=materials.filter(m=>m.order_id===record.id&&!m.archived&&!m.cancelled&&m.material_status==='missing');
+ const labels=missing.map(m=>{const quantity=Number(m.quantity)||1;if(m.component_key)return quantity+' '+(m.component_key==='RUOTE'?(quantity===1?'coppia ruote':'coppie ruote'):materialLabel(m.component_key,record.fields))+(String(record.fields['NOTE '+m.component_key]||'').trim()?' | Note: '+String(record.fields['NOTE '+m.component_key]).trim():'');const name=String(m.material_detail||m.description||'Altro materiale').trim();return (/^\d+\s/.test(name)?'':quantity+' ')+name;});
+ const summary=current?(labels.length?labels.join(' · '):'Materiale da verificare'):'';
+ return localizedHtml`<div class="order-missing-compact" title="${esc([summary,legacy?'Vecchia gestione':''].filter(Boolean).join(' · '))}"><strong>⚠ MANCA</strong>${summary?localizedHtml`<span>${esc(summary)}</span>`:''}${legacy?localizedHtml`<small>${labelHtml(current?'+ ':'')}Vecchia gestione</small>`:''}</div>`;
+}
+
+// Minimal list summary; the warning tooltip retains the full material description.
+export function orderMissingListHtml(record,materials=[]){
+ let warning=orderMissingCompactHtml(record,materials,true);
+ const missing=materials.filter(m=>m.order_id===record.id&&!m.archived&&!m.cancelled&&m.material_status==='missing');
+ if(!warning&&missing.length){const text=missing.map(m=>conciseMaterialRow(m,record.fields)).join(' · ');warning=localizedHtml`<span class="order-missing-icon" tabindex="0" role="img" aria-label="${esc('Materiale mancante: '+text)}" title="${esc(text)}">${icon('warning')}</span>`;}if(!warning)return '';
+ const labels=[...new Set(missing.map(m=>(Number(m.quantity)>1?m.quantity+'× ':'')+(m.component_key?materialLabel(m.component_key,record.fields)+(String(record.fields['NOTE '+m.component_key]||'').trim()?' | Note: '+String(record.fields['NOTE '+m.component_key]).trim():''):String(m.material_detail||m.description||'Altro').trim())))];
+ if(!labels.length&&currentMissingText(record))labels.push('Da verificare');if(!legacyAlertHidden(record)&&legacyMissingText(record))labels.push('Vecchia gestione');
+ const short=labels.slice(0,3).join(' · ')+(labels.length>3?' · +'+(labels.length-3):'');
+ return localizedHtml`<small class="order-material-line">${warning}<span title="${esc(labels.join(' · '))}">${esc(short)}</span></small>`;
+}
+
+onExtraType((key,section)=>{if(section==='GRUPPO'&&!GROUP_PART_COMPONENTS.includes(key))GROUP_PART_COMPONENTS.push(key);const family=MATERIAL_FAMILIES.find(([title])=>title===section);if(family){for(const [,keys]of MATERIAL_FAMILIES){const i=keys.indexOf(key);if(i>=0)keys.splice(i,1);}family[1].push(key);}});

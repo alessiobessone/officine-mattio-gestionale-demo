@@ -1,0 +1,21 @@
+/* Responsabilità del modulo: sidebar-motion; regole di presentazione nella cascata definita da index.html.
+ * Conservare stampa, breakpoint mobili e prefers-reduced-motion quando si modificano gli stili. */
+/* State changes animate the existing panels; polling never starts an entrance. */
+@media screen{
+ .shell>.sidebar{transition:transform 340ms cubic-bezier(.2,.8,.2,1),opacity 240ms ease,visibility 0s linear;will-change:auto}
+ .todo-dock:not(.todo-floating),.message-dock:not(.message-floating){transition:transform 340ms cubic-bezier(.2,.8,.2,1),opacity 240ms ease,visibility 0s linear;transform:none;opacity:1}
+ .dock-motion-closing{pointer-events:none!important}.dock-motion-closing[hidden]{display:flex!important}
+}
+@media screen and (min-width:761px){
+ .shell.sidebar-collapsed>.sidebar{display:flex;visibility:hidden;pointer-events:none;transform:translateX(calc(-100% - 30px));opacity:0;transition-delay:0s,0s,340ms}
+ .shell.sidebar-collapsed.sidebar-peek>.sidebar{visibility:visible;pointer-events:auto;transform:none;opacity:1;animation:none;transition-delay:0s}
+ .todo-dock.dock-auto-hidden,.message-dock.dock-auto-hidden{transform:translateX(calc(100% + 30px));opacity:0;transition-delay:0s,0s,340ms}
+}
+@media screen and (max-width:760px){
+ .shell>.sidebar{display:flex}
+ .shell>.sidebar:not(.open){transform:translateX(calc(-100% - 30px));visibility:hidden;pointer-events:none;opacity:0;transition-delay:0s,0s,340ms}
+ .shell>.sidebar.open{transform:none;visibility:visible;pointer-events:auto;opacity:1;transition-delay:0s}
+}
+@media screen and (prefers-reduced-motion:reduce){
+ .shell>.sidebar,.todo-dock,.message-dock{transition:none!important;animation:none!important}
+}
